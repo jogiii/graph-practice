@@ -15,6 +15,8 @@ Concept refresh karne ke liye notes, Hinglish mein. Har topic ka apna file hai, 
 | 09 | Two Sum: HashMap se (meri implementation) | [09-two-sum.md](09-two-sum.md) | [TwoSum.java](../src/main/java/com/practice/array/TwoSum.java) |
 | 10 | Group Anagrams: sorted key + HashMap (meri implementation) | [10-group-anagrams.md](10-group-anagrams.md) | [GroupAnagram.java](../src/main/java/com/practice/array/GroupAnagram.java) |
 | 11 | Top K Frequent Elements: Bucket sort se (meri implementation) | [11-top-k-frequent.md](11-top-k-frequent.md) | [TopKFrequent.java](../src/main/java/com/practice/array/TopKFrequent.java) |
+| 12 | Encode and Decode Strings: Length prefix se (meri implementation) | [12-encode-decode-strings.md](12-encode-decode-strings.md) | [EncodeDecodeStrings.java](../src/main/java/com/practice/array/EncodeDecodeStrings.java) |
+| 13 | Product of Array Except Self: Left / Right products (meri implementation) | [13-product-of-array-except-self.md](13-product-of-array-except-self.md) | [ProductOfArrayExceptSelf.java](../src/main/java/com/practice/array/ProductOfArrayExceptSelf.java) |
 
 <!-- Naya topic add karo: NN-topic-name.md banao aur upar table mein row jodo -->
 
