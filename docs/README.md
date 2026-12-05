@@ -10,6 +10,10 @@ Concept refresh karne ke liye notes, Hinglish mein. Har topic ka apna file hai, 
 | 04 | DFS Iterative: Stack se (meri implementation) | [04-dfs-iterative.md](04-dfs-iterative.md) | [GraphTraversalDFS.java](../src/main/java/com/practice/graph/traversal/GraphTraversalDFS.java) |
 | 05 | DFS Recursive: Recursion se (meri implementation) | [05-dfs-recursive.md](05-dfs-recursive.md) | [GraphTraversalDFS.java](../src/main/java/com/practice/graph/traversal/GraphTraversalDFS.java) |
 | 06 | BFS: Queue se (meri implementation) | [06-bfs.md](06-bfs.md) | [GraphTraversalBFS.java](../src/main/java/com/practice/graph/traversal/GraphTraversalBFS.java) |
+| 07 | Contains Duplicate: HashSet se (meri implementation) | [07-contains-duplicate.md](07-contains-duplicate.md) | [ContainsDuplicate.java](../src/main/java/com/practice/array/ContainsDuplicate.java) |
+| 08 | Valid Anagram: count array se (meri implementation) | [08-valid-anagram.md](08-valid-anagram.md) | [ValidAnagram.java](../src/main/java/com/practice/array/ValidAnagram.java) |
+| 09 | Two Sum: HashMap se (meri implementation) | [09-two-sum.md](09-two-sum.md) | [TwoSum.java](../src/main/java/com/practice/array/TwoSum.java) |
+| 10 | Group Anagrams: sorted key + HashMap (meri implementation) | [10-group-anagrams.md](10-group-anagrams.md) | [GroupAnagram.java](../src/main/java/com/practice/array/GroupAnagram.java) |
 
 <!-- Naya topic add karo: NN-topic-name.md banao aur upar table mein row jodo -->
 
