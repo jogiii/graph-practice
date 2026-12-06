@@ -17,6 +17,8 @@ Concept refresh karne ke liye notes, Hinglish mein. Har topic ka apna file hai, 
 | 11 | Top K Frequent Elements: Bucket sort se (meri implementation) | [11-top-k-frequent.md](11-top-k-frequent.md) | [TopKFrequent.java](../src/main/java/com/practice/array/TopKFrequent.java) |
 | 12 | Encode and Decode Strings: Length prefix se (meri implementation) | [12-encode-decode-strings.md](12-encode-decode-strings.md) | [EncodeDecodeStrings.java](../src/main/java/com/practice/array/EncodeDecodeStrings.java) |
 | 13 | Product of Array Except Self: Left / Right products (meri implementation) | [13-product-of-array-except-self.md](13-product-of-array-except-self.md) | [ProductOfArrayExceptSelf.java](../src/main/java/com/practice/array/ProductOfArrayExceptSelf.java) |
+| 14 | Valid Sudoku: rows / cols / boxes tracker (meri implementation) | [14-valid-sudoku.md](14-valid-sudoku.md) | [ValidSudoku.java](../src/main/java/com/practice/array/ValidSudoku.java) |
+| 15 | Longest Consecutive Sequence: HashSet + start se ginti (meri implementation) | [15-longest-consecutive-sequence.md](15-longest-consecutive-sequence.md) | [LongestConsecutiveSequence.java](../src/main/java/com/practice/array/LongestConsecutiveSequence.java) |
 
 <!-- Naya topic add karo: NN-topic-name.md banao aur upar table mein row jodo -->
 
