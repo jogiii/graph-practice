@@ -8,6 +8,7 @@ Java 21 + Gradle project for practicing graph problems.
 docs/                               # 📒 concept notes (Hinglish) – start at docs/README.md
 src/main/java/com/practice/graph/
   common/      # graph representations (AdjacencyMatrixGraph, ...)
+src/main/java/com/practice/solid/   # SOLID principles: bad vs good examples (notes: docs/16-solid-principles.md)
 src/test/java/com/practice/graph/   # JUnit 5 tests mirroring main packages
 ```
 

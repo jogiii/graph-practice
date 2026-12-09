@@ -19,6 +19,7 @@ Concept refresh karne ke liye notes, Hinglish mein. Har topic ka apna file hai, 
 | 13 | Product of Array Except Self: Left / Right products (meri implementation) | [13-product-of-array-except-self.md](13-product-of-array-except-self.md) | [ProductOfArrayExceptSelf.java](../src/main/java/com/practice/array/ProductOfArrayExceptSelf.java) |
 | 14 | Valid Sudoku: rows / cols / boxes tracker (meri implementation) | [14-valid-sudoku.md](14-valid-sudoku.md) | [ValidSudoku.java](../src/main/java/com/practice/array/ValidSudoku.java) |
 | 15 | Longest Consecutive Sequence: HashSet + start se ginti (meri implementation) | [15-longest-consecutive-sequence.md](15-longest-consecutive-sequence.md) | [LongestConsecutiveSequence.java](../src/main/java/com/practice/array/LongestConsecutiveSequence.java) |
+| 16 | SOLID Principles: bad vs good code (meri implementation) | [16-solid-principles.md](16-solid-principles.md) | [com/practice/solid/](../src/main/java/com/practice/solid/) |
 
 <!-- Naya topic add karo: NN-topic-name.md banao aur upar table mein row jodo -->
 
