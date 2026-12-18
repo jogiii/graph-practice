@@ -23,6 +23,7 @@ Concept refresh karne ke liye notes, Hinglish mein. Har topic ka apna file hai, 
 | 17 | Immutable Class: banao aur todo (meri implementation) | [17-immutable-class.md](17-immutable-class.md) | [com/practice/immutable/](../src/main/java/com/practice/immutable/) |
 | 18 | Spring Boot Exception Handling: @RestControllerAdvice + ProblemDetail (meri implementation) | [18-spring-boot-exception-handling.md](18-spring-boot-exception-handling.md) | [com/practice/springboot/exceptionhandling/](../src/main/java/com/practice/springboot/exceptionhandling/) |
 | 19 | Reverse Linked List II: hissa reverse karo, phir jodo (meri implementation) | [19-reverse-linked-list-ii.md](19-reverse-linked-list-ii.md) | [ReverseLinkedListII.java](../src/main/java/com/practice/linkedlist/ReverseLinkedListII.java) |
+| 20 | Linked List Cycle: slow / fast pointers (meri implementation) | [20-linked-list-cycle.md](20-linked-list-cycle.md) | [LinkedListCycle.java](../src/main/java/com/practice/linkedlist/LinkedListCycle.java) |
 
 <!-- Naya topic add karo: NN-topic-name.md banao aur upar table mein row jodo -->
 

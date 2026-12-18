@@ -17,8 +17,27 @@ public class MergeTwoSortedLists {
     // 4. dummy.next return
     // Time: O(n + m), Space: O(1)
     public ListNode mergeTwoLists(ListNode list1, ListNode list2) {
-        // TODO: implement
-        return null;
+        ListNode returnNode = new ListNode(Integer.MIN_VALUE);
+        ListNode head = returnNode;
+
+        while(list1!= null && list2 != null){
+            if(list1.val<list2.val){
+                returnNode.next = list1;
+                list1 = list1.next;
+
+            }else{
+                returnNode.next = list2;
+                list2 = list2.next;
+            }
+            returnNode = returnNode.next;   // fix: tail aage badhao, warna har baar dummy.next overwrite hota hai
+        }
+        if(list1 == null){
+            returnNode.next = list2;
+        } else if (list2 == null) {
+            returnNode.next = list1;
+
+        }
+        return head.next;
     }
 
     public static void main(String[] args) {
