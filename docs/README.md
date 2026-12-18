@@ -20,6 +20,9 @@ Concept refresh karne ke liye notes, Hinglish mein. Har topic ka apna file hai, 
 | 14 | Valid Sudoku: rows / cols / boxes tracker (meri implementation) | [14-valid-sudoku.md](14-valid-sudoku.md) | [ValidSudoku.java](../src/main/java/com/practice/array/ValidSudoku.java) |
 | 15 | Longest Consecutive Sequence: HashSet + start se ginti (meri implementation) | [15-longest-consecutive-sequence.md](15-longest-consecutive-sequence.md) | [LongestConsecutiveSequence.java](../src/main/java/com/practice/array/LongestConsecutiveSequence.java) |
 | 16 | SOLID Principles: bad vs good code (meri implementation) | [16-solid-principles.md](16-solid-principles.md) | [com/practice/solid/](../src/main/java/com/practice/solid/) |
+| 17 | Immutable Class: banao aur todo (meri implementation) | [17-immutable-class.md](17-immutable-class.md) | [com/practice/immutable/](../src/main/java/com/practice/immutable/) |
+| 18 | Spring Boot Exception Handling: @RestControllerAdvice + ProblemDetail (meri implementation) | [18-spring-boot-exception-handling.md](18-spring-boot-exception-handling.md) | [com/practice/springboot/exceptionhandling/](../src/main/java/com/practice/springboot/exceptionhandling/) |
+| 19 | Reverse Linked List II: hissa reverse karo, phir jodo (meri implementation) | [19-reverse-linked-list-ii.md](19-reverse-linked-list-ii.md) | [ReverseLinkedListII.java](../src/main/java/com/practice/linkedlist/ReverseLinkedListII.java) |
 
 <!-- Naya topic add karo: NN-topic-name.md banao aur upar table mein row jodo -->
 
