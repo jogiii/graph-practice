@@ -1,6 +1,7 @@
 # 19 · Reverse Linked List II: hissa reverse karo, phir jodo (meri implementation)
 
 > Code: [`ReverseLinkedListII.java`](../src/main/java/com/practice/linkedlist/ReverseLinkedListII.java)
+> Animation: [reverse-linked-list-ii.html](animations/reverse-linked-list-ii.html) (browser mein kholo, step by step chalao)
 > Related: [`ReverseLinkedList.java`](../src/main/java/com/practice/linkedlist/ReverseLinkedList.java) (poori list reverse: stack + iterative. Beech wala reverse loop wahi hai. `ListNode` / `fromArray` / `toString` bhi wahin se aate hain)
 
 ---

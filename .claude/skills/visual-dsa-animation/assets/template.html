@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>DSA animation</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
+  header { padding: 10px 16px; border-bottom: 1px solid #334155; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 17px; margin: 0 10px 0 0; }
+  button, select { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 6px 11px; cursor: pointer; font-size: 14px; }
+  button:hover { background: #334155; }
+  button.primary { background: #2563eb; border-color: #2563eb; }
+  input[type=text] { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 6px 8px; width: 150px; font-size: 14px; }
+  .sep { width: 1px; height: 24px; background: #334155; margin: 0 4px; }
+  main { display: grid; grid-template-columns: 1fr 470px; height: calc(100vh - 53px); }
+  #stage { display: flex; flex-direction: column; min-width: 0; }
+  #phase { padding: 12px 20px 0; font-size: 16px; color: #fbbf24; font-weight: 600; }
+  #msg { padding: 6px 20px; font-size: 16px; min-height: 52px; line-height: 1.4; }
+  #vars { padding: 0 20px; font-family: Menlo, monospace; font-size: 13px; color: #94a3b8; }
+  #extra { padding: 4px 20px; font-family: Menlo, monospace; font-size: 14px; color: #cbd5e1; min-height: 22px; }
+  svg { flex: 1; width: 100%; min-height: 0; }
+  #panels { padding: 0 20px; display: flex; gap: 22px; flex-wrap: wrap; }
+  .panel { font-size: 13px; }
+  .panel .ptitle { color: #94a3b8; margin-bottom: 4px; }
+  .panel .items { display: flex; gap: 4px; align-items: center; font-family: Menlo, monospace; }
+  .panel .items.stack { flex-direction: column-reverse; align-items: flex-start; }
+  .chip { background: #1e293b; border: 1px solid #475569; border-radius: 5px; padding: 3px 9px; }
+  .chip.hl { border-color: #facc15; background: #422006; }
+  .muted { color: #64748b; }
+  #legend { padding: 8px 20px 12px; font-size: 13px; color: #94a3b8; display: flex; gap: 18px; flex-wrap: wrap; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 5px; }
+  #code { background: #020617; border-left: 1px solid #334155; padding: 10px 0; overflow: auto; font-family: Menlo, monospace; font-size: 13px; }
+  .line { padding: 2px 12px; white-space: pre; transition: background .2s; }
+  .line.active { background: #854d0e; color: #fff; }
+  .no { color: #475569; display: inline-block; width: 26px; user-select: none; }
+  .line.active .no { color: #fde68a; }
+  #status { margin-left: auto; color: #94a3b8; font-size: 13px; }
+  #note { padding: 10px 14px 0; color: #64748b; font-family: -apple-system, system-ui, sans-serif; font-size: 12px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <button id="prev" title="Left arrow">◀ Prev</button>
+  <button id="play" class="primary" title="Space">▶ Play</button>
+  <button id="next" title="Right arrow">Next ▶</button>
+  <button id="reset">⟲ Reset</button>
+  <span id="jumps"></span>
+  <select id="speed" title="Speed">
+    <option value="1400">Slow</option>
+    <option value="900" selected>Normal</option>
+    <option value="450">Fast</option>
+  </select>
+  <span class="sep"></span>
+  <input id="input" type="text">
+  <button id="load">Load</button>
+  <span id="presets"></span>
+  <span id="status"></span>
+</header>
+<main>
+  <section id="stage">
+    <div id="phase"></div>
+    <div id="msg"></div>
+    <div id="vars"></div>
+    <div id="extra"></div>
+    <svg id="svg" viewBox="0 0 900 470" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+        </marker>
+        <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/>
+        </marker>
+      </defs>
+      <g id="g"></g>
+    </svg>
+    <div id="panels"></div>
+    <div id="legend"></div>
+  </section>
+  <aside id="code">
+    <div id="codeLines"></div>
+    <div id="note"></div>
+  </aside>
+</main>
+
+<script>
+// @@SHARED_START  (helpers available to the problem code; don't edit per problem)
+const C = {
+  gray: '#475569', blue: '#2563eb', orange: '#ea580c', green: '#16a34a', red: '#dc2626',
+  yellow: '#ca8a04', purple: '#7c3aed', teal: '#0d9488', pink: '#db2777', slate: '#334155',
+};
+const PTR_COLORS = ['#e2e8f0', '#facc15', '#38bdf8', '#f472b6', '#a3e635', '#fb923c', '#c084fc', '#2dd4bf'];
+
+// Linked list: head se chain ke node ids (cycle safe)
+function listChain(next, head) {
+  const out = [];
+  const seen = new Set();
+  let c = head;
+  while (c != null && !seen.has(c)) { seen.add(c); out.push(c); c = next[c]; }
+  return out;
+}
+
+// Number array parse: "1, 2 3" -> [1,2,3]
+function parseNumbers(text, max = 12) {
+  return String(text).split(/[\s,]+/).filter(Boolean).map(Number).filter(Number.isFinite).slice(0, max);
+}
+
+// Tree layout: children = {id: [childIds]} -> {id: {x, y}} in 0..1 (graph scene ke liye)
+function layoutTree(root, children) {
+  const pos = {};
+  let leaf = 0, depthMax = 0;
+  (function walk(id, d) {
+    depthMax = Math.max(depthMax, d);
+    const kids = (children[id] || []).filter(k => k != null);
+    if (!kids.length) { pos[id] = { x: leaf++, y: d }; return; }
+    kids.forEach(k => walk(k, d + 1));
+    pos[id] = { x: (pos[kids[0]].x + pos[kids[kids.length - 1]].x) / 2, y: d };
+  })(root, 0);
+  const w = Math.max(1, leaf - 1);
+  for (const id in pos) { pos[id] = { x: leaf > 1 ? pos[id].x / w : 0.5, y: depthMax ? pos[id].y / depthMax : 0 }; }
+  return pos;
+}
+// @@SHARED_END
+
+// @@PROBLEM_START
+// ===== Example problem: Reverse Linked List (iterative). Replace this whole block per problem. =====
+const TITLE = 'Reverse Linked List (iterative)';
+const DEFAULT_INPUT = '1,2,3,4,5';
+const PRESETS = ['1,2', '1,2,3,4,5', '1', ''];
+const INPUT_HINT = 'Comma separated, max 10 values';
+const NOTE = 'Nodes apni jagah rehte hain, sirf arrows (next links) ulte hote hain.';
+const JUMPS = [{ label: 'Loop pe jao', line: 'w' }];
+const LEGEND = [
+  { color: C.blue, label: 'abhi ulta nahi hua' },
+  { color: C.green, label: 'link ulta ho gaya' },
+  { arrow: true, label: 'is step mein badla link' },
+];
+const CODE = [
+  ['', 'public ListNode reverse(ListNode head) {'],
+  ['prev', '    ListNode prev = null;'],
+  ['curr', '    ListNode current = head;'],
+  ['w', '    while(current != null){'],
+  ['n', '        ListNode nextNode = current.next;'],
+  ['l', '        current.next = prev;'],
+  ['p', '        prev = current;'],
+  ['c', '        current = nextNode;'],
+  ['', '    }'],
+  ['ret', '    return prev;'],
+  ['', '}'],
+];
+
+function parseInput(text) {
+  return parseNumbers(text, 10);
+}
+
+function simulate(vals) {
+  const n = vals.length;
+  const next = vals.map((_, i) => (i + 1 < n ? i + 1 : null));
+  const v = id => (id == null ? 'null' : String(vals[id]));
+  const done = new Set();
+  const steps = [];
+  let head = n ? 0 : null, prev = null, current = null, nextNode = null;
+  const PH = 'prev / current / nextNode se links ulte karo';
+
+  const snap = (line, phase, msg, hlNodes = []) => steps.push({
+    line, phase, msg,
+    vars: { prev: v(prev), current: v(current), nextNode: v(nextNode) },
+    extra: 'head se list: ' + listChain(next, head).map(v).concat('null').join(' → '),
+    scene: {
+      type: 'list', mode: 'fixed', vals, next: next.slice(), head,
+      ptrs: { head, prev, current, nextNode },
+      colors: Object.fromEntries(vals.map((_, i) => [i, done.has(i) ? C.green : C.blue])),
+      hl: { nodes: hlNodes },
+    },
+  });
+
+  snap('start', 'Shuru', n ? 'Original list.' : 'Empty list.');
+  prev = null;
+  snap('prev', PH, 'prev = null (ulti list abhi khaali hai).');
+  current = head;
+  snap('curr', PH, `current = head = ${v(current)}.`);
+  while (true) {
+    const cond = current != null;
+    snap('w', PH, cond ? `current = ${v(current)}, null nahi → loop chalega.` : 'current = null → saare links ulte ho gaye.');
+    if (!cond) break;
+    nextNode = next[current];
+    snap('n', PH, `nextNode = current.next = ${v(nextNode)} (aage ka rasta bachao).`);
+    next[current] = prev;
+    done.add(current);
+    snap('l', PH, `current.next = prev → ${v(current)} ab ${v(prev)} ko point karta hai (link ulta).`, [current]);
+    prev = current;
+    snap('p', PH, `prev = current = ${v(prev)}.`);
+    current = nextNode;
+    snap('c', PH, `current = nextNode = ${v(current)}.`);
+  }
+  head = prev;
+  snap('ret', 'Done ✅', `return prev → naya head = ${v(prev)}.`);
+  return steps;
+}
+
+// Har case: user ki file ke main() wale expected outputs. check.js inhe verify karta hai.
+function selfTest() {
+  const cases = [['1,2,3,4,5', '5,4,3,2,1'], ['1,2', '2,1'], ['1', '1'], ['', '']];
+  return cases.map(([inp, expected]) => {
+    const vals = parseInput(inp);
+    const steps = simulate(vals);
+    const sc = steps[steps.length - 1].scene;
+    return { name: `[${inp}]`, got: listChain(sc.next, sc.head).map(i => vals[i]).join(','), expected };
+  });
+}
+// @@PROBLEM_END
+
+// ======================= ENGINE (don't edit per problem) =======================
+const R = 24;
+const W = 900;
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const f1 = x => Math.round(x * 10) / 10;
+
+const ptrColorMap = {};
+function ptrColor(name) {
+  if (!(name in ptrColorMap)) ptrColorMap[name] = PTR_COLORS[Object.keys(ptrColorMap).length % PTR_COLORS.length];
+  return ptrColorMap[name];
+}
+
+function line(x1, y1, x2, y2, red, dashed) {
+  return `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${red ? '#ef4444' : '#94a3b8'}" stroke-width="${red ? 3.5 : 2}" ${dashed ? 'stroke-dasharray="5 4"' : ''} marker-end="url(#${red ? 'arrRed' : 'arr'})"/>`;
+}
+function curve(a, b, ctrl, red) {
+  const sv = unit(ctrl.x - a.x, ctrl.y - a.y), ev = unit(ctrl.x - b.x, ctrl.y - b.y);
+  const s = { x: a.x + sv.x * R, y: a.y + sv.y * R }, e = { x: b.x + ev.x * (R + 3), y: b.y + ev.y * (R + 3) };
+  return `<path d="M${f1(s.x)},${f1(s.y)} Q${f1(ctrl.x)},${f1(ctrl.y)} ${f1(e.x)},${f1(e.y)}" fill="none" stroke="${red ? '#ef4444' : '#94a3b8'}" stroke-width="${red ? 3.5 : 2}" marker-end="url(#${red ? 'arrRed' : 'arr'})"/>`;
+}
+function unit(dx, dy) { const d = Math.hypot(dx, dy) || 1; return { x: dx / d, y: dy / d }; }
+
+// Pointer labels: har target ke neeche stack (key 'p:name' tween hota hai)
+function ptrLayout(ptrs, anchorOf, out) {
+  const count = {};
+  for (const name of Object.keys(ptrs || {})) {
+    const t = ptrs[name];
+    if (t == null) continue;
+    const a = anchorOf(t);
+    if (!a) continue;
+    const k = String(t);
+    count[k] = (count[k] || 0);
+    out['p:' + name] = { x: a.x, y: a.y + 30 + count[k] * 16 };
+    out['pa:' + k] = { x: a.x, y: a.y + 14 };
+    count[k]++;
+  }
+}
+function ptrDraw(ptrs, pos) {
+  let s = '';
+  const arrows = new Set();
+  for (const name of Object.keys(ptrs || {})) {
+    const t = ptrs[name];
+    const p = pos['p:' + name];
+    if (t == null || !p) continue;
+    const ak = 'pa:' + String(t);
+    if (!arrows.has(ak) && pos[ak]) {
+      arrows.add(ak);
+      s += `<text x="${f1(pos[ak].x)}" y="${f1(pos[ak].y)}" fill="#94a3b8" font-size="13" text-anchor="middle">↑</text>`;
+    }
+    s += `<text x="${f1(p.x)}" y="${f1(p.y)}" fill="${ptrColor(name)}" font-size="13" font-weight="600" text-anchor="middle">${esc(name)}</text>`;
+  }
+  return s;
+}
+
+const RENDERERS = {
+  // scene: {type:'list', mode:'fixed'|'chain', vals, next:[id|null], head, heads?:[ids], ptrs:{name:id}, colors:{id:color}, hl:{nodes:[ids]}}
+  list: {
+    layout(sc, prev) {
+      const n = sc.vals.length;
+      const sp = n > 1 ? Math.min(120, 740 / (n - 1)) : 0;
+      const x0 = (W - sp * (n - 1)) / 2;
+      const out = {};
+      if (sc.mode === 'fixed') {
+        for (let id = 0; id < n; id++) out['n' + id] = { x: x0 + id * sp, y: 230 };
+      } else {
+        const heads = sc.heads || [sc.head];
+        const ROWS = { 1: [250], 2: [190, 320], 3: [150, 265, 380] };
+        const rowsY = ROWS[Math.min(3, Math.max(1, heads.length))];
+        const detY = heads.length >= 3 ? 64 : 90;
+        out._det = { x: 0, y: detY };
+        const seen = new Set();
+        heads.forEach((h, row) => {
+          listChain(sc.next, h).forEach((id, i) => {
+            if (seen.has(id)) return;
+            seen.add(id);
+            out['n' + id] = { x: x0 + i * sp, y: rowsY[Math.min(row, rowsY.length - 1)] };
+          });
+        });
+        for (let id = 0; id < n; id++) {
+          if (!seen.has(id)) out['n' + id] = { x: prev['n' + id] ? prev['n' + id].x : x0 + id * sp, y: detY, detached: true };
+        }
+      }
+      ptrLayout(sc.ptrs, id => out['n' + id] && { x: out['n' + id].x, y: out['n' + id].y + R }, out);
+      out._sp = { x: sp, y: 0 };
+      return out;
+    },
+    draw(sc, pos, target) {
+      const n = sc.vals.length;
+      const hl = new Set((sc.hl && sc.hl.nodes) || []);
+      const sp = target._sp.x || 120;
+      let s = '';
+      for (let id = 0; id < n; id++) {
+        const a = pos['n' + id];
+        const nx = sc.next[id];
+        const red = hl.has(id);
+        if (nx == null) {
+          s += line(a.x + R, a.y, a.x + R + 28, a.y, red);
+          s += `<text x="${f1(a.x + R + 40)}" y="${f1(a.y + 6)}" fill="#64748b" font-size="18" text-anchor="middle">✗</text>`;
+        } else if (nx === id) {
+          s += `<path d="M${f1(a.x - 10)},${f1(a.y - R + 2)} C${f1(a.x - 30)},${f1(a.y - R - 45)} ${f1(a.x + 30)},${f1(a.y - R - 45)} ${f1(a.x + 10)},${f1(a.y - R + 2)}" fill="none" stroke="${red ? '#ef4444' : '#94a3b8'}" stroke-width="2" marker-end="url(#${red ? 'arrRed' : 'arr'})"/>`;
+        } else {
+          const b = pos['n' + nx];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const adjacent = Math.abs(dy) < 1 && dx > 0 && dx < sp * 1.2;
+          if (Math.abs(dy) >= 1 || adjacent) {
+            const u = unit(dx, dy);
+            s += line(a.x + u.x * R, a.y + u.y * R, b.x - u.x * (R + 3), b.y - u.y * (R + 3), red);
+          } else {
+            const lift = 40 + Math.abs(dx) * 0.18;
+            const ctrl = { x: (a.x + b.x) / 2, y: a.y + (dx < 0 ? -lift : lift) };
+            s += curve(a, b, ctrl, red);
+          }
+        }
+      }
+      for (let id = 0; id < n; id++) {
+        const p = pos['n' + id];
+        const fill = (sc.colors && sc.colors[id]) || C.gray;
+        const h = hl.has(id);
+        const detached = target['n' + id] && target['n' + id].detached;
+        s += `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="${R}" fill="${fill}" stroke="${h ? '#facc15' : '#e2e8f0'}" stroke-width="${h ? 4 : 2}" ${detached ? 'stroke-dasharray="5 4"' : ''}/>`;
+        s += `<text x="${f1(p.x)}" y="${f1(p.y + 6)}" fill="#fff" font-size="17" font-weight="700" text-anchor="middle">${esc(sc.vals[id])}</text>`;
+      }
+      if (target._hasDetached) s += `<text x="16" y="${f1((target._det ? target._det.y : 90) + 4)}" fill="#475569" font-size="12">chain se bahar</text>`;
+      return s + ptrDraw(sc.ptrs, pos);
+    },
+  },
+
+  // scene: {type:'array', vals, ids?:[stable id per position, for sliding swaps], ptrs:{name:index}, colors:{index:color}, hl:{cells:[index]}, label?, indexLabels?:[text per index]}
+  array: {
+    layout(sc) {
+      const n = sc.vals.length;
+      const w = n ? Math.min(72, 780 / n) : 72;
+      const x0 = (W - w * (n - 1)) / 2;
+      const out = { _w: { x: w, y: 0 }, _x0: { x: x0, y: 0 } };
+      for (let i = 0; i < n; i++) out['c:' + (sc.ids ? sc.ids[i] : i)] = { x: x0 + i * w, y: 200 };
+      ptrLayout(sc.ptrs, i => (i >= 0 && i < n ? { x: x0 + i * w, y: 200 + 25 } : null), out);
+      return out;
+    },
+    draw(sc, pos, target) {
+      const n = sc.vals.length;
+      const w = target._w.x, x0 = target._x0.x;
+      const hl = new Set((sc.hl && sc.hl.cells) || []);
+      let s = sc.label ? `<text x="${f1(x0 - w / 2)}" y="${sc.indexLabels ? 128 : 150}" fill="#94a3b8" font-size="13">${esc(sc.label)}</text>` : '';
+      for (let i = 0; i < n; i++) {
+        if (sc.indexLabels) s += `<text x="${f1(x0 + i * w)}" y="150" fill="#cbd5e1" font-size="13" font-weight="600" text-anchor="middle">${esc(sc.indexLabels[i])}</text>`;
+        s += `<text x="${f1(x0 + i * w)}" y="168" fill="#64748b" font-size="${w < 36 ? 10 : 12}" text-anchor="middle">${i}</text>`;
+      }
+      for (let i = 0; i < n; i++) {
+        const p = pos['c:' + (sc.ids ? sc.ids[i] : i)];
+        const fill = (sc.colors && sc.colors[i]) || C.slate;
+        const h = hl.has(i);
+        s += `<rect x="${f1(p.x - w / 2 + 3)}" y="${f1(p.y - 25)}" width="${f1(w - 6)}" height="50" rx="6" fill="${fill}" stroke="${h ? '#facc15' : '#64748b'}" stroke-width="${h ? 4 : 1.5}"/>`;
+        s += `<text x="${f1(p.x)}" y="${f1(p.y + 6)}" fill="#fff" font-size="${w < 36 ? 14 : 17}" font-weight="700" text-anchor="middle">${esc(sc.vals[i])}</text>`;
+      }
+      return s + ptrDraw(sc.ptrs, pos);
+    },
+  },
+
+  // scene: {type:'grid', vals:[[...]], rowLabels?, colLabels?, ptrs:{name:[r,c]}, colors:{'r,c':color}, hl:{cells:['r,c']}}
+  grid: {
+    layout(sc) {
+      const rows = sc.vals.length, cols = rows ? sc.vals[0].length : 0;
+      const cell = Math.min(56, 760 / Math.max(1, cols), 320 / Math.max(1, rows));
+      const x0 = (W - cell * (cols - 1)) / 2, y0 = 60 + cell / 2;
+      return { _cell: { x: cell, y: 0 }, _o: { x: x0, y: y0 } };
+    },
+    draw(sc, pos, target) {
+      const cell = target._cell.x, x0 = target._o.x, y0 = target._o.y;
+      const hl = new Set((sc.hl && sc.hl.cells) || []);
+      let s = '';
+      sc.vals.forEach((row, r) => {
+        if (sc.rowLabels) s += `<text x="${f1(x0 - cell * 0.8)}" y="${f1(y0 + r * cell + 5)}" fill="#64748b" font-size="12" text-anchor="middle">${esc(sc.rowLabels[r])}</text>`;
+        row.forEach((val, c) => {
+          const key = r + ',' + c;
+          const x = x0 + c * cell, y = y0 + r * cell;
+          const h = hl.has(key);
+          s += `<rect x="${f1(x - cell / 2 + 2)}" y="${f1(y - cell / 2 + 2)}" width="${f1(cell - 4)}" height="${f1(cell - 4)}" rx="5" fill="${(sc.colors && sc.colors[key]) || C.slate}" stroke="${h ? '#facc15' : '#64748b'}" stroke-width="${h ? 3.5 : 1}"/>`;
+          s += `<text x="${f1(x)}" y="${f1(y + 5)}" fill="#fff" font-size="${cell > 40 ? 15 : 12}" font-weight="600" text-anchor="middle">${esc(val == null ? '' : val)}</text>`;
+        });
+      });
+      if (sc.colLabels) sc.colLabels.forEach((l, c) => { s += `<text x="${f1(x0 + c * cell)}" y="${f1(y0 - cell * 0.75)}" fill="#64748b" font-size="12" text-anchor="middle">${esc(l)}</text>`; });
+      for (const name of Object.keys(sc.ptrs || {})) {
+        const rc = sc.ptrs[name];
+        if (!rc) continue;
+        const x = x0 + rc[1] * cell, y = y0 + rc[0] * cell;
+        s += `<rect x="${f1(x - cell / 2)}" y="${f1(y - cell / 2)}" width="${f1(cell)}" height="${f1(cell)}" rx="6" fill="none" stroke="${ptrColor(name)}" stroke-width="3"/>`;
+      }
+      return s;
+    },
+  },
+
+  // scene: {type:'graph', nodes:[{id,label,x,y}] (x,y in 0..1), edges:[{from,to,directed?,weight?}],
+  //         colors:{id:color}, edgeColors:{'from-to':color}, ptrs:{name:id}, hl:{nodes:[ids], edges:['from-to']}}
+  graph: {
+    layout(sc) {
+      const out = {};
+      for (const nd of sc.nodes) out['n' + nd.id] = { x: 90 + nd.x * 720, y: 50 + nd.y * 270 };
+      ptrLayout(sc.ptrs, id => out['n' + id] && { x: out['n' + id].x, y: out['n' + id].y + R }, out);
+      return out;
+    },
+    draw(sc, pos) {
+      const hlN = new Set((sc.hl && sc.hl.nodes) || []);
+      const hlE = new Set((sc.hl && sc.hl.edges) || []);
+      let s = '';
+      for (const e of sc.edges) {
+        const a = pos['n' + e.from], b = pos['n' + e.to];
+        if (!a || !b) continue;
+        const key = e.from + '-' + e.to, rkey = e.to + '-' + e.from;
+        const red = hlE.has(key) || (!e.directed && hlE.has(rkey));
+        const col = (sc.edgeColors && (sc.edgeColors[key] || (!e.directed && sc.edgeColors[rkey]))) || (red ? '#ef4444' : '#64748b');
+        const u = unit(b.x - a.x, b.y - a.y);
+        const x1 = a.x + u.x * R, y1 = a.y + u.y * R, x2 = b.x - u.x * (R + (e.directed ? 3 : 0)), y2 = b.y - u.y * (R + (e.directed ? 3 : 0));
+        s += `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${col}" stroke-width="${red ? 4 : 2.5}" ${e.directed ? `marker-end="url(#${red ? 'arrRed' : 'arr'})"` : ''}/>`;
+        if (e.weight != null) s += `<text x="${f1((a.x + b.x) / 2 + u.y * 12)}" y="${f1((a.y + b.y) / 2 - u.x * 12 + 4)}" fill="#cbd5e1" font-size="13" text-anchor="middle">${esc(e.weight)}</text>`;
+      }
+      for (const nd of sc.nodes) {
+        const p = pos['n' + nd.id];
+        const h = hlN.has(nd.id);
+        s += `<circle cx="${f1(p.x)}" cy="${f1(p.y)}" r="${R}" fill="${(sc.colors && sc.colors[nd.id]) || C.gray}" stroke="${h ? '#facc15' : '#e2e8f0'}" stroke-width="${h ? 4 : 2}"/>`;
+        s += `<text x="${f1(p.x)}" y="${f1(p.y + 6)}" fill="#fff" font-size="16" font-weight="700" text-anchor="middle">${esc(nd.label != null ? nd.label : nd.id)}</text>`;
+      }
+      return s + ptrDraw(sc.ptrs, pos);
+    },
+  },
+};
+
+// ---------- step engine ----------
+const g = document.getElementById('g');
+const speedSel = document.getElementById('speed');
+let steps = [], idx = 0, pos = null, from = null, target = null, animStart = 0, playing = null;
+
+function renderer() { return RENDERERS[steps[idx].scene.type]; }
+
+function render(instant) {
+  const step = steps[idx];
+  const t = renderer().layout(step.scene, target || {});
+  t._hasDetached = Object.keys(t).some(k => t[k] && t[k].detached);
+  from = {};
+  for (const k in t) from[k] = pos && pos[k] && !k.startsWith('_') ? pos[k] : t[k];
+  target = t;
+  if (instant || !pos) {
+    pos = {};
+    for (const k in t) pos[k] = { x: t[k].x, y: t[k].y };
+    draw();
+  } else {
+    animStart = performance.now();
+    requestAnimationFrame(tick);
+  }
+  updateText(step);
+}
+
+function tick(now) {
+  const k = Math.min(1, (now - animStart) / (+speedSel.value * 0.6));
+  const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  pos = {};
+  for (const key in target) {
+    const f = from[key], t = target[key];
+    pos[key] = typeof t === 'object' && t && 'x' in t ? { x: f.x + (t.x - f.x) * e, y: f.y + (t.y - f.y) * e } : t;
+  }
+  draw();
+  if (k < 1) requestAnimationFrame(tick);
+}
+
+function draw() {
+  g.innerHTML = renderer().draw(steps[idx].scene, pos, target);
+}
+
+function panelHtml(p) {
+  const items = (p.items || []);
+  const hl = new Set(p.hl || []);
+  const chips = items.length
+    ? items.map((it, i) => `<span class="chip${hl.has(i) ? ' hl' : ''}">${esc(it)}</span>`).join('')
+    : '<span class="muted">khaali</span>';
+  let pre = '', post = '';
+  if (p.kind === 'queue') { pre = '<span class="muted">front →</span>'; post = '<span class="muted">← back</span>'; }
+  if (p.kind === 'stack') { post = '<span class="muted">↑ top</span>'; }
+  return `<div class="panel"><div class="ptitle">${esc(p.title)}</div><div class="items${p.kind === 'stack' ? ' stack' : ''}">${pre}${chips}${post}</div></div>`;
+}
+
+function updateText(step) {
+  document.getElementById('phase').textContent = step.phase || '';
+  document.getElementById('msg').textContent = step.msg || '';
+  const vars = step.vars || {};
+  document.getElementById('vars').textContent = Object.keys(vars).map(k => `${k} = ${vars[k]}`).join('   ·   ');
+  document.getElementById('extra').textContent = step.extra || '';
+  document.getElementById('panels').innerHTML = (step.panels || []).map(panelHtml).join('');
+  Object.values(lineEls).forEach(el => el.classList.remove('active'));
+  if (lineEls[step.line]) {
+    lineEls[step.line].classList.add('active');
+    lineEls[step.line].scrollIntoView({ block: 'nearest' });
+  }
+  document.getElementById('status').textContent = `Step ${idx + 1} / ${steps.length}`;
+}
+
+// ---------- UI setup ----------
+document.title = TITLE;
+document.getElementById('title').textContent = TITLE;
+document.getElementById('input').title = INPUT_HINT;
+document.getElementById('note').innerHTML = NOTE;
+const lineEls = {};
+const codeLines = document.getElementById('codeLines');
+CODE.forEach(([key, text], i) => {
+  const div = document.createElement('div');
+  div.className = 'line';
+  const no = document.createElement('span');
+  no.className = 'no';
+  no.textContent = String(i + 1);
+  div.appendChild(no);
+  div.appendChild(document.createTextNode(text));
+  codeLines.appendChild(div);
+  if (key) lineEls[key] = div;
+});
+document.getElementById('legend').innerHTML = LEGEND.map(l => l.arrow
+  ? `<span><span style="color:#ef4444;font-weight:700">──►</span> ${esc(l.label)}</span>`
+  : `<span><span class="dot" style="background:${l.dashed ? 'transparent' : l.color};${l.dashed ? 'border:2px dashed #e2e8f0' : ''}"></span>${esc(l.label)}</span>`).join('');
+document.getElementById('presets').innerHTML = PRESETS.map((p, i) => `<button data-i="${i}">${esc(p === '' ? '(empty)' : p)}</button>`).join(' ');
+document.getElementById('jumps').innerHTML = JUMPS.map((j, i) => `<button data-i="${i}">${esc(j.label)}</button>`).join(' ');
+
+function go(i, instant) {
+  idx = Math.max(0, Math.min(steps.length - 1, i));
+  render(instant);
+}
+function stop() {
+  if (playing) { clearInterval(playing); playing = null; }
+  document.getElementById('play').textContent = '▶ Play';
+}
+function play() {
+  if (playing) { stop(); return; }
+  if (idx >= steps.length - 1) go(0, true);
+  document.getElementById('play').textContent = '⏸ Pause';
+  playing = setInterval(() => {
+    if (idx >= steps.length - 1) { stop(); return; }
+    go(idx + 1);
+  }, +speedSel.value);
+}
+function load(text) {
+  stop();
+  document.getElementById('input').value = text;
+  steps = simulate(parseInput(text));
+  pos = null; target = null;
+  go(0, true);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('play').onclick = play;
+document.getElementById('reset').onclick = () => { stop(); pos = null; target = null; go(0, true); };
+document.getElementById('load').onclick = () => load(document.getElementById('input').value);
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(e.target.value); };
+document.getElementById('presets').onclick = e => { const i = e.target.dataset && e.target.dataset.i; if (i != null) load(PRESETS[+i]); };
+document.getElementById('jumps').onclick = e => {
+  const i = e.target.dataset && e.target.dataset.i;
+  if (i == null) return;
+  stop();
+  const j = steps.findIndex(s => s.line === JUMPS[+i].line);
+  if (j >= 0) { pos = null; target = null; go(j, true); }
+};
+speedSel.onchange = () => { if (playing) { stop(); play(); } };
+document.addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); play(); }
+});
+
+load(DEFAULT_INPUT);
+</script>
+</body>
+</html>
+

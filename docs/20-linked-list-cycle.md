@@ -1,6 +1,7 @@
 # 20 · Linked List Cycle: slow / fast pointers (meri implementation)
 
 > Code: [`LinkedListCycle.java`](../src/main/java/com/practice/linkedlist/LinkedListCycle.java)
+> Animation: [linked-list-cycle.html](animations/linked-list-cycle.html) (browser mein kholo, step by step chalao)
 > Related: [19-reverse-linked-list-ii.md](19-reverse-linked-list-ii.md) (`ListNode` / `fromArray` wahin [`ReverseLinkedList.java`](../src/main/java/com/practice/linkedlist/ReverseLinkedList.java) se aate hain)
 
 ---

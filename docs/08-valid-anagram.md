@@ -1,6 +1,7 @@
 # 08 · Valid Anagram: count array se (meri implementation)
 
 > Code: [`ValidAnagram.java`](../src/main/java/com/practice/array/ValidAnagram.java)
+> Animation: [valid-anagram.html](animations/valid-anagram.html) (browser mein kholo, step by step chalao)
 > Related: [07-contains-duplicate.md](07-contains-duplicate.md) (wahan HashSet se "dekha hai kya?", yahan array se "kitni baar dekha?")
 
 ---
