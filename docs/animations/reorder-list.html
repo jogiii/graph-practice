@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Reorder List: animation</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, system-ui, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
+  header { padding: 10px 16px; border-bottom: 1px solid #334155; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 17px; margin: 0 10px 0 0; }
+  button, select { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 6px 11px; cursor: pointer; font-size: 14px; }
+  button:hover { background: #334155; }
+  button.primary { background: #2563eb; border-color: #2563eb; }
+  input[type=text] { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 6px 8px; width: 130px; font-size: 14px; }
+  .sep { width: 1px; height: 24px; background: #334155; margin: 0 4px; }
+  main { display: grid; grid-template-columns: 1fr 470px; height: calc(100vh - 53px); }
+  #stage { display: flex; flex-direction: column; min-width: 0; }
+  #phase { padding: 12px 20px 0; font-size: 16px; color: #fbbf24; font-weight: 600; }
+  #msg { padding: 6px 20px; font-size: 16px; min-height: 52px; line-height: 1.4; }
+  #ptrs { padding: 0 20px; font-family: Menlo, monospace; font-size: 13px; color: #94a3b8; }
+  #listNow { padding: 4px 20px; font-family: Menlo, monospace; font-size: 14px; color: #cbd5e1; }
+  svg { flex: 1; width: 100%; min-height: 0; }
+  #legend { padding: 8px 20px 12px; font-size: 13px; color: #94a3b8; display: flex; gap: 18px; flex-wrap: wrap; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 5px; }
+  #code { background: #020617; border-left: 1px solid #334155; padding: 10px 0; overflow: auto; font-family: Menlo, monospace; font-size: 13px; }
+  .line { padding: 2px 12px; white-space: pre; transition: background .2s; }
+  .line.active { background: #854d0e; color: #fff; }
+  .no { color: #475569; display: inline-block; width: 26px; user-select: none; }
+  .line.active .no { color: #fde68a; }
+  #status { margin-left: auto; color: #94a3b8; font-size: 13px; }
+  #note { padding: 10px 14px 0; color: #64748b; font-family: -apple-system, system-ui, sans-serif; font-size: 12px; line-height: 1.4; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Reorder List</h1>
+  <button id="prev" title="Left arrow">◀ Prev</button>
+  <button id="play" class="primary" title="Space">▶ Play</button>
+  <button id="next" title="Right arrow">Next ▶</button>
+  <button id="reset">⟲ Reset</button>
+  <button id="jump3">Step 3 (jodna) pe jao</button>
+  <select id="speed" title="Speed">
+    <option value="1400">Slow</option>
+    <option value="900" selected>Normal</option>
+    <option value="450">Fast</option>
+  </select>
+  <span class="sep"></span>
+  <input id="input" type="text" value="1,2,3,4,5,6" title="Comma separated, 0 to 10 values">
+  <button id="load">Load</button>
+  <button class="preset" data-v="1,2,3,4">1..4</button>
+  <button class="preset" data-v="1,2,3,4,5">1..5</button>
+  <button class="preset" data-v="1,2,3,4,5,6">1..6</button>
+  <span id="status"></span>
+</header>
+<main>
+  <section id="stage">
+    <div id="phase"></div>
+    <div id="msg"></div>
+    <div id="ptrs"></div>
+    <div id="listNow"></div>
+    <svg id="svg" viewBox="0 0 900 400" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+        </marker>
+        <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/>
+        </marker>
+      </defs>
+      <text x="20" y="112" fill="#475569" font-size="12">chain se bahar</text>
+      <text x="20" y="252" fill="#475569" font-size="12">head se chain</text>
+      <g id="g"></g>
+    </svg>
+    <div id="legend">
+      <span><span class="dot" style="background:#2563eb"></span>pehla half</span>
+      <span><span class="dot" style="background:#ea580c"></span>second half</span>
+      <span><span class="dot" style="background:transparent;border:2px dashed #e2e8f0"></span>abhi chain se bahar</span>
+      <span><span style="color:#ef4444;font-weight:700">──►</span> is step mein badla link</span>
+    </div>
+  </section>
+  <aside id="code">
+    <div id="codeLines"></div>
+    <div id="note">Ye tumhara code hai, ek fix ke saath: middle loop mein <code>p1.next != null</code> ki jagah <code>p2.next != null</code>. Purani condition odd length (jaise 1..5) pe <code>p2.next.next</code> mein NullPointerException deti hai.</div>
+  </aside>
+</main>
+
+<script>
+// ---------- Code panel (tumhara code) ----------
+const CODE = [
+  ['', 'public void reorderList(ListNode head) {'],
+  ['ret', '  if(head == null || head.next==null){ return; }'],
+  ['', ''],
+  ['', '  //find the middle node'],
+  ['p1', '  ListNode p1 = head;'],
+  ['p2', '  ListNode p2 = head;'],
+  ['w1', '  while(p2.next != null && p2.next.next != null){'],
+  ['s1', '      p1 = p1.next;'],
+  ['s2', '      p2 = p2.next.next;'],
+  ['', '  }'],
+  ['', ''],
+  ['', '  //reverse the second half'],
+  ['pm', '  ListNode preMiddle = p1;'],
+  ['pc', '  ListNode preCurrent = p1.next;'],
+  ['w2', '  while (preCurrent.next != null) {'],
+  ['cur', '      ListNode current = preCurrent.next;'],
+  ['r1', '      preCurrent.next = current.next;'],
+  ['r2', '      current.next = preMiddle.next;'],
+  ['r3', '      preMiddle.next = current;'],
+  ['', '  }'],
+  ['', ''],
+  ['', '  //start joining'],
+  ['j1', '  p1 = head;'],
+  ['j2', '  p2 = preMiddle.next;'],
+  ['w3', '  while(p1 != preMiddle){'],
+  ['k1', '      preMiddle.next = p2.next;'],
+  ['k2', '      p2.next = p1.next;'],
+  ['k3', '      p1.next = p2;'],
+  ['k4', '      p1 = p2.next;'],
+  ['k5', '      p2 = preMiddle.next;'],
+  ['', '  }'],
+  ['end', '}'],
+];
+
+const codeLines = document.getElementById('codeLines');
+const lineEls = {};
+CODE.forEach(([key, text], i) => {
+  const div = document.createElement('div');
+  div.className = 'line';
+  const no = document.createElement('span');
+  no.className = 'no';
+  no.textContent = String(i + 1);
+  div.appendChild(no);
+  div.appendChild(document.createTextNode(text));
+  codeLines.appendChild(div);
+  if (key) lineEls[key] = div;
+});
+
+// ---------- Simulation: tumhara code chala ke har line ke baad snapshot ----------
+function simulate(vals) {
+  const n = vals.length;
+  const next = vals.map((_, i) => (i + 1 < n ? i + 1 : null));
+  const v = id => (id == null ? 'null' : String(vals[id]));
+  const out = [];
+  let ptr = n ? { head: 0 } : {};
+  let midIdx = null;
+  const P0 = 'Shuru';
+  const P1 = 'Step 1 · Middle dhoondho (p1 = slow, p2 = fast)';
+  const P2 = 'Step 2 · preMiddle ke baad wala hissa reverse karo';
+  const P3 = 'Step 3 · Dono halves jodo (zipper)';
+  const P4 = 'Done ✅';
+  const snap = (line, phase, msg, changed = null) =>
+    out.push({ next: next.slice(), ptr: { ...ptr }, line, phase, msg, changed, midIdx });
+
+  snap('start', P0, n ? `Original list. head = ${v(0)}.` : 'Empty list.');
+  if (n <= 1) {
+    snap('ret', P4, 'head null hai ya sirf ek node hai: kuch karna hi nahi, return.');
+    return out;
+  }
+
+  // 1. middle
+  let p1 = 0, p2 = 0;
+  ptr.p1 = p1; snap('p1', P1, 'p1 = head');
+  ptr.p2 = p2; snap('p2', P1, 'p2 = head. p1 har baar 1 step chalega, p2 2 step.');
+  while (true) {
+    const a = next[p2];
+    const b = a == null ? null : next[a];
+    const cond = a != null && b != null;
+    snap('w1', P1, cond
+      ? `p2.next = ${v(a)}, p2.next.next = ${v(b)}: dono hain → loop chalega.`
+      : `p2.next = ${v(a)}, p2.next.next = ${v(b)}: null mila → ruko. p1 = ${v(p1)} pehle half ka last node hai.`);
+    if (!cond) break;
+    p1 = next[p1]; ptr.p1 = p1; snap('s1', P1, `p1 1 step aage → ${v(p1)}`);
+    p2 = b; ptr.p2 = p2; snap('s2', P1, `p2 2 step aage → ${v(p2)}`);
+  }
+
+  // 2. reverse second half (preMiddle ke baad)
+  const pm = p1;
+  midIdx = pm;
+  ptr = { head: 0, preMiddle: pm };
+  snap('pm', P2, `preMiddle = ${v(pm)}. Blue = pehla half, orange = second half (jo ulta hoga).`);
+  const pc = next[pm];
+  ptr.preCurrent = pc;
+  snap('pc', P2, `preCurrent = ${v(pc)}. Ye apni jagah fix rahega; har baar iske aage wala node uthke preMiddle ke turant baad jayega.`);
+  while (true) {
+    const cond = next[pc] != null;
+    snap('w2', P2, cond
+      ? `preCurrent.next = ${v(next[pc])} → abhi node bache hain, loop chalega.`
+      : 'preCurrent.next = null → second half poora ulta ho gaya.');
+    if (!cond) break;
+    const cur = next[pc];
+    ptr.current = cur;
+    snap('cur', P2, `current = ${v(cur)} (ise uthake preMiddle ke turant baad daalna hai).`);
+    next[pc] = next[cur];
+    snap('r1', P2, `preCurrent.next = current.next → ${v(pc)} ab ${v(next[pc])} ko point karta hai. ${v(cur)} chain se bahar (upar).`, pc);
+    next[cur] = next[pm];
+    snap('r2', P2, `current.next = preMiddle.next → ${v(cur)} → ${v(next[cur])}.`, cur);
+    next[pm] = cur;
+    snap('r3', P2, `preMiddle.next = current → ${v(pm)} → ${v(cur)}. ${v(cur)} wapas chain mein, second half ke start pe.`, pm);
+    delete ptr.current;
+  }
+
+  // 3. join
+  ptr = { head: 0, preMiddle: pm };
+  p1 = 0; ptr.p1 = p1;
+  snap('j1', P3, 'p1 = head. p1 pehle half pe chalega.');
+  p2 = next[pm]; ptr.p2 = p2;
+  snap('j2', P3, `p2 = preMiddle.next = ${v(p2)} (ulte second half ka pehla node).`);
+  while (true) {
+    const cond = p1 !== pm;
+    snap('w3', P3, cond
+      ? `p1 (${v(p1)}) != preMiddle (${v(pm)}) → loop chalega.`
+      : 'p1 == preMiddle → pehle half ke har node ko partner mil gaya. Ruko.');
+    if (!cond) break;
+    next[pm] = next[p2];
+    snap('k1', P3, `preMiddle.next = p2.next → ${v(pm)} → ${v(next[pm])}. ${v(p2)} second half se bahar (upar).`, pm);
+    next[p2] = next[p1];
+    snap('k2', P3, `p2.next = p1.next → ${v(p2)} → ${v(next[p2])}. (${v(p2)} ko pehle se pata hai aage kaun hai)`, p2);
+    next[p1] = p2;
+    snap('k3', P3, `p1.next = p2 → ${v(p1)} → ${v(p2)}. ${v(p2)} ab ${v(p1)} ke baad fit ho gaya.`, p1);
+    p1 = next[p2]; ptr.p1 = p1;
+    snap('k4', P3, `p1 = p2.next → p1 = ${v(p1)} (pehle half ka agla node).`);
+    p2 = next[pm]; ptr.p2 = p2;
+    snap('k5', P3, `p2 = preMiddle.next → p2 = ${v(p2)} (second half ka agla node).`);
+  }
+  snap('end', P4, 'Final list: ' + chainOf(next).map(v).join(' → ') + ' → null');
+  return out;
+}
+
+function chainOf(next) {
+  const chain = [];
+  if (!next.length) return chain;
+  const seen = new Set();
+  let c = 0;
+  while (c != null && !seen.has(c)) { seen.add(c); chain.push(c); c = next[c]; }
+  return chain;
+}
+
+// ---------- Rendering + animation ----------
+const R = 24, CHAIN_Y = 250, DETACH_Y = 110, W = 900;
+const PTR_ORDER = ['head', 'preMiddle', 'p1', 'p2', 'preCurrent', 'current'];
+const PTR_COLORS = { head: '#e2e8f0', preMiddle: '#facc15', p1: '#38bdf8', p2: '#f472b6', preCurrent: '#a3e635', current: '#fb923c' };
+
+const g = document.getElementById('g');
+const speedSel = document.getElementById('speed');
+let vals = [], steps = [], idx = 0;
+let pos = null, from = null, target = null, animStart = 0, playing = null;
+
+function layout(step) {
+  const n = vals.length;
+  const spacing = n > 1 ? Math.min(120, 740 / (n - 1)) : 0;
+  const x0 = (W - spacing * (n - 1)) / 2 + 40;
+  const chain = chainOf(step.next);
+  const inChain = new Set(chain);
+  const t = [];
+  chain.forEach((id, i) => { t[id] = { x: x0 + i * spacing, y: CHAIN_Y }; });
+  for (let id = 0; id < n; id++) {
+    if (!inChain.has(id)) {
+      const prevX = target && target[id] ? target[id].x : x0 + id * spacing;
+      t[id] = { x: prevX, y: DETACH_Y };
+    }
+  }
+  return t;
+}
+
+function render(instant) {
+  const step = steps[idx];
+  const t = layout(step);
+  from = pos ? pos.map(p => ({ ...p })) : t.map(p => ({ ...p }));
+  target = t;
+  if (instant || !pos) {
+    pos = t.map(p => ({ ...p }));
+    draw();
+  } else {
+    animStart = performance.now();
+    requestAnimationFrame(tick);
+  }
+  updateText(step);
+}
+
+function tick(now) {
+  const k = Math.min(1, (now - animStart) / (+speedSel.value * 0.6));
+  const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  pos = from.map((f, i) => ({ x: f.x + (target[i].x - f.x) * e, y: f.y + (target[i].y - f.y) * e }));
+  draw();
+  if (k < 1) requestAnimationFrame(tick);
+}
+
+function arrow(x1, y1, x2, y2, red) {
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${red ? '#ef4444' : '#94a3b8'}" stroke-width="${red ? 3.5 : 2}" marker-end="url(#${red ? 'arrRed' : 'arr'})"/>`;
+}
+
+function draw() {
+  const step = steps[idx];
+  const n = vals.length;
+  let s = '';
+
+  // arrows (next pointers)
+  for (let id = 0; id < n; id++) {
+    const a = pos[id];
+    const nx = step.next[id];
+    const red = step.changed === id;
+    if (nx == null) {
+      s += arrow(a.x + R, a.y, a.x + R + 30, a.y, red);
+      s += `<text x="${a.x + R + 42}" y="${a.y + 6}" fill="#64748b" font-size="18" text-anchor="middle">✗</text>`;
+    } else {
+      const b = pos[nx];
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+      s += arrow(a.x + dx / d * R, a.y + dy / d * R, b.x - dx / d * (R + 3), b.y - dy / d * (R + 3), red);
+    }
+  }
+
+  // nodes
+  for (let id = 0; id < n; id++) {
+    const p = pos[id];
+    const detached = target[id].y === DETACH_Y;
+    let fill = '#475569';
+    if (step.midIdx != null) fill = id <= step.midIdx ? '#2563eb' : '#ea580c';
+    const changed = step.changed === id;
+    s += `<circle cx="${p.x}" cy="${p.y}" r="${R}" fill="${fill}" stroke="${changed ? '#facc15' : '#e2e8f0'}" stroke-width="${changed ? 4 : 2}" ${detached ? 'stroke-dasharray="5 4"' : ''}/>`;
+    s += `<text x="${p.x}" y="${p.y + 6}" fill="#fff" font-size="17" font-weight="700" text-anchor="middle">${vals[id]}</text>`;
+  }
+
+  // pointer labels
+  const byNode = {};
+  for (const k of PTR_ORDER) {
+    const v = step.ptr[k];
+    if (v != null) (byNode[v] = byNode[v] || []).push(k);
+  }
+  for (const id in byNode) {
+    const p = pos[id];
+    s += `<text x="${p.x}" y="${p.y + R + 16}" fill="#94a3b8" font-size="13" text-anchor="middle">↑</text>`;
+    byNode[id].forEach((k, i) => {
+      s += `<text x="${p.x}" y="${p.y + R + 32 + i * 16}" fill="${PTR_COLORS[k]}" font-size="13" font-weight="600" text-anchor="middle">${k}</text>`;
+    });
+  }
+  g.innerHTML = s;
+}
+
+function updateText(step) {
+  document.getElementById('phase').textContent = step.phase;
+  document.getElementById('msg').textContent = step.msg;
+  const ptrText = PTR_ORDER.filter(k => k in step.ptr)
+    .map(k => `${k} = ${step.ptr[k] == null ? 'null' : vals[step.ptr[k]]}`).join('   ·   ');
+  document.getElementById('ptrs').textContent = ptrText;
+  const chain = chainOf(step.next);
+  document.getElementById('listNow').textContent =
+    'head se list: ' + (chain.length ? chain.map(id => vals[id]).join(' → ') + ' → null' : 'null');
+  Object.values(lineEls).forEach(el => el.classList.remove('active'));
+  if (lineEls[step.line]) {
+    lineEls[step.line].classList.add('active');
+    lineEls[step.line].scrollIntoView({ block: 'nearest' });
+  }
+  document.getElementById('status').textContent = `Step ${idx + 1} / ${steps.length}`;
+}
+
+// ---------- Controls ----------
+function go(i, instant) {
+  idx = Math.max(0, Math.min(steps.length - 1, i));
+  render(instant);
+}
+function stop() {
+  if (playing) { clearInterval(playing); playing = null; }
+  document.getElementById('play').textContent = '▶ Play';
+}
+function play() {
+  if (playing) { stop(); return; }
+  if (idx >= steps.length - 1) go(0, true);
+  document.getElementById('play').textContent = '⏸ Pause';
+  playing = setInterval(() => {
+    if (idx >= steps.length - 1) { stop(); return; }
+    go(idx + 1);
+  }, +speedSel.value);
+}
+function load(text) {
+  const arr = text.split(/[\s,]+/).filter(Boolean).map(Number).filter(Number.isFinite).slice(0, 10);
+  document.getElementById('input').value = arr.join(',');
+  stop();
+  vals = arr;
+  steps = simulate(arr);
+  pos = null; target = null;
+  go(0, true);
+}
+
+document.getElementById('prev').onclick = () => { stop(); go(idx - 1); };
+document.getElementById('next').onclick = () => { stop(); go(idx + 1); };
+document.getElementById('play').onclick = play;
+document.getElementById('reset').onclick = () => { stop(); pos = null; target = null; go(0, true); };
+document.getElementById('jump3').onclick = () => {
+  stop();
+  const j = steps.findIndex(s => s.line === 'j1');
+  if (j >= 0) { pos = null; target = null; go(j, true); }
+};
+document.getElementById('load').onclick = () => load(document.getElementById('input').value);
+document.getElementById('input').onkeydown = e => { if (e.key === 'Enter') load(e.target.value); };
+document.querySelectorAll('.preset').forEach(b => { b.onclick = () => load(b.dataset.v); });
+speedSel.onchange = () => { if (playing) { stop(); play(); } };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight') { stop(); go(idx + 1); }
+  else if (e.key === 'ArrowLeft') { stop(); go(idx - 1); }
+  else if (e.key === ' ') { e.preventDefault(); play(); }
+});
+
+load('1,2,3,4,5,6');
+</script>
+</body>
+</html>
+
